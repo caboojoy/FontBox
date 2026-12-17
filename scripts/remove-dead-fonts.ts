@@ -8,12 +8,14 @@
  * 삭제한 행은 되돌릴 수 없으므로, 지우기 전 내용을 JSON 으로 출력한다(필요하면 복사해 둔다).
  *
  * 실행:  npx tsx scripts/remove-dead-fonts.ts [--dry-run]
- * 환경변수 (.env.local): NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ * 환경변수 (.env.local): NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (또는 SUPABASE_SECRET_KEY)
  */
 
 import * as dotenv from 'dotenv'
 dotenv.config({ path: '.env.local' })
 import { createClient } from '@supabase/supabase-js'
+import { DB_SCHEMA } from '../lib/db-schema'
+import { scriptServerKey, scriptSupabaseUrl, SCRIPT_KEY_NAMES } from './supabase-env'
 
 const DRY_RUN = process.argv.includes('--dry-run')
 const TARGETS = ['nexon-lope', 'sk-stoa', 'ongeulip-parkdayeon', 'ongeulip-uiseong']
@@ -24,15 +26,15 @@ function urlsOf(row: { cdn_url: string | null; webfont_css: string | null }): st
 }
 
 async function main() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
+  const url = scriptSupabaseUrl()
+  const key = scriptServerKey()
   if (!url || !key) {
-    console.error('❌ NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 가 필요합니다.')
+    console.error(`❌ ${SCRIPT_KEY_NAMES} 가 필요합니다.`)
     process.exit(1)
   }
   const db = createClient(url, key)
 
-  const { data: rows, error } = await db.schema('fonts').from('fonts').select('*').in('slug', TARGETS)
+  const { data: rows, error } = await db.schema(DB_SCHEMA).from('fonts').select('*').in('slug', TARGETS)
   if (error) { console.error('❌ 조회 실패:', error.message); process.exit(1) }
 
   const toDelete: string[] = []
@@ -59,7 +61,7 @@ async function main() {
     return
   }
 
-  const { data: deleted, error: delErr } = await db.schema('fonts').from('fonts')
+  const { data: deleted, error: delErr } = await db.schema(DB_SCHEMA).from('fonts')
     .delete().in('slug', toDelete).select('slug')
   if (delErr) { console.error('❌ 삭제 실패:', delErr.message); process.exit(1) }
   console.log(`\n✅ ${deleted?.length ?? 0}개 삭제: ${(deleted ?? []).map(d => d.slug).join(', ')}`)

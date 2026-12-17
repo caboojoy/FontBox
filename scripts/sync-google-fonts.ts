@@ -14,21 +14,23 @@
  * 필요한 환경변수 (.env.local):
  *   GOOGLE_FONTS_API_KEY
  *   NEXT_PUBLIC_SUPABASE_URL
- *   SUPABASE_SERVICE_ROLE_KEY
+ *   SUPABASE_SERVICE_ROLE_KEY (또는 SUPABASE_SECRET_KEY)
  */
 
 import * as dotenv from 'dotenv'
 dotenv.config({ path: '.env.local' })
 import { createClient } from '@supabase/supabase-js'
+import { DB_SCHEMA } from '../lib/db-schema'
+import { scriptServerKey, scriptSupabaseUrl, SCRIPT_KEY_NAMES } from './supabase-env'
 
 // ─── 환경변수 ───────────────────────────────────────────
 const GOOGLE_FONTS_API_KEY = process.env.GOOGLE_FONTS_API_KEY ?? ''
-const SUPABASE_URL         = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-const SUPABASE_KEY         = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
+const SUPABASE_URL         = scriptSupabaseUrl()
+const SUPABASE_KEY         = scriptServerKey()
 
 if (!GOOGLE_FONTS_API_KEY || !SUPABASE_URL || !SUPABASE_KEY) {
   console.error('❌ 환경변수가 누락되었습니다.')
-  console.error('   GOOGLE_FONTS_API_KEY, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 확인')
+  console.error(`   GOOGLE_FONTS_API_KEY, ${SCRIPT_KEY_NAMES} 확인`)
   process.exit(1)
 }
 
@@ -189,7 +191,7 @@ async function main() {
   else                   targetFonts = [...koreanFonts, ...englishFonts]
 
   // 4. DB 기존 slug 조회
-  const { data: existing } = await db.schema('fonts').from('fonts').select('slug')
+  const { data: existing } = await db.schema(DB_SCHEMA).from('fonts').select('slug')
   const existingSlugs = new Set((existing ?? []).map((r: { slug: string }) => r.slug))
   console.log(`💾 현재 DB 폰트: ${existingSlugs.size}개`)
 
@@ -222,7 +224,7 @@ async function main() {
       continue
     }
 
-    const { error } = await db.schema('fonts').from('fonts').insert(record)
+    const { error } = await db.schema(DB_SCHEMA).from('fonts').insert(record)
     
 
     if (error) {
@@ -243,7 +245,7 @@ async function main() {
   console.log(`${'─'.repeat(50)}`)
 
   // 8. 최종 DB 현황
-  const { count } = await db.schema('fonts').from('fonts').select('*', { count: 'exact', head: true })
+  const { count } = await db.schema(DB_SCHEMA).from('fonts').select('*', { count: 'exact', head: true })
   console.log(`\n📊 최종 DB 폰트 수: ${count}개`)
 }
 

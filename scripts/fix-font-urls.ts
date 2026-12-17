@@ -6,12 +6,14 @@
  * 파일이 한 굵기만 있는 폰트는 weights 도 그에 맞춘다.
  *
  * 실행:  npx tsx scripts/fix-font-urls.ts [--dry-run]     (--dry-run: 새 주소가 열리는지만 확인, 저장 안 함)
- * 환경변수 (.env.local): NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ * 환경변수 (.env.local): NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (또는 SUPABASE_SECRET_KEY)
  */
 
 import * as dotenv from 'dotenv'
 dotenv.config({ path: '.env.local' })
 import { createClient } from '@supabase/supabase-js'
+import { DB_SCHEMA } from '../lib/db-schema'
+import { scriptServerKey, scriptSupabaseUrl, SCRIPT_KEY_NAMES } from './supabase-env'
 
 const DRY_RUN = process.argv.includes('--dry-run')
 const NOONNU = 'https://cdn.jsdelivr.net/gh/projectnoonnu'
@@ -82,17 +84,17 @@ async function main() {
     return
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
+  const url = scriptSupabaseUrl()
+  const key = scriptServerKey()
   if (!url || !key) {
-    console.error('❌ NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 가 필요합니다.')
+    console.error(`❌ ${SCRIPT_KEY_NAMES} 가 필요합니다.`)
     process.exit(1)
   }
   const db = createClient(url, key)
 
   let ok = 0
   for (const fix of FIXES) {
-    const { data, error } = await db.schema('fonts').from('fonts')
+    const { data, error } = await db.schema(DB_SCHEMA).from('fonts')
       .update({
         webfont_css: fontFace(fix.family, fix.faces),
         weights: fix.faces.map(([w]) => String(w)),

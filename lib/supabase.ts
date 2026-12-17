@@ -1,10 +1,13 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import 'server-only'
+import { DB_SCHEMA } from '@/lib/db-schema'
+import { supabasePublicKey, supabaseUrl } from '@/lib/supabase-keys'
+import { supabaseServerKey } from '@/lib/supabase-server'
 
 
-const url  = process.env.NEXT_PUBLIC_SUPABASE_URL
-const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-const svc  = process.env.SUPABASE_SERVICE_ROLE_KEY || anon
+const url  = supabaseUrl()
+const anon = supabasePublicKey()
+const svc  = supabaseServerKey() || anon
 
 // 환경변수 누락 시 명확한 에러
 if (!url || !anon) {
@@ -12,12 +15,12 @@ if (!url || !anon) {
 }
 
 export const fontsDb: SupabaseClient = createClient(url, anon, {
-  db: { schema: 'fonts' },
+  db: { schema: DB_SCHEMA },
 })
 
 export const createServerClient = (): SupabaseClient =>
   createClient(url, svc!, {
-    db: { schema: 'fonts' },
+    db: { schema: DB_SCHEMA },
   })
 
 export const authClient: SupabaseClient = createClient(url, anon)

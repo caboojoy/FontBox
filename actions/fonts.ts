@@ -1,6 +1,7 @@
 'use server'
 
-import { createServerClient } from '@/lib/supabase-server'
+import { createServerClient, supabaseServerKey, SERVER_KEY_NAMES } from '@/lib/supabase-server'
+import { DB_SCHEMA } from '@/lib/db-schema'
 import { Font } from '@/types'
 import { isValidSlug } from '@/lib/slug'
 import { isAdmin } from '@/actions/admin-auth'
@@ -88,8 +89,8 @@ async function write(run: (db: ReturnType<typeof createServerClient>) => Promise
   if (!(await isAdmin())) {
     return { success: false, error: '관리자 로그인이 필요합니다. 다시 로그인해 주세요.' }
   }
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return { success: false, error: '서버에 SUPABASE_SERVICE_ROLE_KEY 가 설정되지 않아 저장·수정·삭제를 할 수 없습니다.' }
+  if (!supabaseServerKey()) {
+    return { success: false, error: `서버에 ${SERVER_KEY_NAMES} 가 설정되지 않아 저장·수정·삭제를 할 수 없습니다.` }
   }
   try {
     return await run(createServerClient())
@@ -151,7 +152,7 @@ export async function getFontStats(): Promise<{
 export async function getAllFontSlugs(): Promise<string[]> {
   const supabase = createServerClient()
   const { data, error } = await supabase
-    .schema('fonts')
+    .schema(DB_SCHEMA)
     .from('fonts')
     .select('slug')
 

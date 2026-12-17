@@ -9,7 +9,7 @@
 | 서비스 | 용도 | 비용 |
 |--------|------|------|
 | Vercel Hobby | 호스팅 + 자동 배포 | $0 |
-| Supabase Free | 폰트 DB + AI 캐시 + 즐겨찾기 | $0 |
+| Supabase (caboo-core-prod) | 폰트 DB + AI 캐시 (`font` 스키마) | $0 |
 | Google Fonts CDN | 폰트 파일 서빙 | $0 |
 | Anthropic API | AI 추천 (캐싱으로 최소화) | ~$0.003/신규 요청 |
 
@@ -25,14 +25,14 @@ npm install
 cp .env.example .env.local
 # → NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, ANTHROPIC_API_KEY 입력
 # → SUPABASE_SERVICE_ROLE_KEY (서버 쓰기용), ADMIN_PASSWORD (/admin 로그인 비밀번호) 도 입력
+#   공개 키는 NEXT_PUBLIC_SUPABASE_ANON_KEY 대신 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (sb_publishable_…),
+#   서버 키는 SUPABASE_SERVICE_ROLE_KEY 대신 SUPABASE_SECRET_KEY (sb_secret_…) 이름도 된다 (예전 이름이 우선).
 #   ADMIN_PASSWORD 가 없으면 /admin 은 잠긴다. Vercel 에도 같은 이름으로 넣는다.
 
-# 3. Supabase 초기화 (순서 중요)
-# Supabase 대시보드 > SQL Editor 에서:
-# (1) supabase/schema.sql 실행
-# (2) supabase/seed.sql 실행  ← 초기 폰트 57개 삽입 (한 번만)
-# (3) supabase/05_lock_fonts_writes.sql 실행 ← 공개 키의 쓰기 권한 제거 (기존 DB 에 한 번)
-# (4) supabase/06_lock_favorites.sql 실행    ← 쓰지 않는 favorites 테이블 공개 접근 제거 (기존 DB 에 한 번)
+# 3. DB
+# 표·권한은 caboo-core-db 저장소의 마이그레이션(20261217100000_font_base.sql)이 관리한다.
+# 스키마 이름은 lib/db-schema.ts 의 DB_SCHEMA ('font') 한 곳에만 적는다.
+# supabase/ 폴더의 SQL 은 옛 공용 DB(fonts 스키마) 시절의 기록이다. 새 DB 에 실행하지 않는다.
 
 # 4. 실행
 npm run dev
@@ -49,7 +49,7 @@ npm run dev
 4. **즉시 반영** — 재배포 없음
 
 ### 방법 B — Supabase 대시보드
-1. Supabase > Table Editor > fonts 테이블
+1. Supabase > Table Editor > schema `font` > fonts 테이블
 2. "Insert row" 클릭 후 직접 입력
 3. 저장 즉시 반영
 

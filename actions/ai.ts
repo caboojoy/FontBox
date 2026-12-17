@@ -2,6 +2,7 @@
 
 import Anthropic from '@anthropic-ai/sdk'
 import { createServerClient } from '@/lib/supabase-server'
+import { DB_SCHEMA } from '@/lib/db-schema'
 import { Font } from '@/types'
 import crypto from 'crypto'
 
@@ -46,19 +47,19 @@ export async function getAIRecommendation(prompt: string): Promise<
 
   // 캐시 확인
   const { data: cached } = await db
-    .schema('fonts')
+    .schema(DB_SCHEMA)
     .from('ai_cache')
     .select('*')
     .eq('cache_key', cacheKey)
     .maybeSingle()
 
   if (cached) {
-    await db.schema('fonts').from('ai_cache')
+    await db.schema(DB_SCHEMA).from('ai_cache')
       .update({ hit_count: (cached.hit_count || 0) + 1 })
       .eq('cache_key', cacheKey)
 
     const { data: fonts } = await db
-      .schema('fonts').from('fonts')
+      .schema(DB_SCHEMA).from('fonts')
       .select('*').in('slug', cached.font_slugs)
 
     return {
@@ -73,7 +74,7 @@ export async function getAIRecommendation(prompt: string): Promise<
   const { category, language } = extractFilters(prompt)
 
   let query = db
-    .schema('fonts')
+    .schema(DB_SCHEMA)
     .from('fonts')
     .select('slug, name, category, language')
     .order('download_count', { ascending: false })
@@ -91,11 +92,11 @@ export async function getAIRecommendation(prompt: string): Promise<
   let allFonts = filteredFonts
   if (!allFonts || allFonts.length < 10) {
     const [{ data: popular }, { data: newest }] = await Promise.all([
-      db.schema('fonts').from('fonts')
+      db.schema(DB_SCHEMA).from('fonts')
         .select('slug, name, category, language')
         .order('download_count', { ascending: false })
         .limit(100),
-      db.schema('fonts').from('fonts')
+      db.schema(DB_SCHEMA).from('fonts')
         .select('slug, name, category, language')
         .order('created_at', { ascending: false })
         .limit(50),
@@ -132,7 +133,7 @@ export async function getAIRecommendation(prompt: string): Promise<
     if (validSlugs.length === 0)
       return { error: '적합한 폰트를 찾지 못했습니다. 다시 시도해주세요.' }
 
-    await db.schema('fonts').from('ai_cache').insert({
+    await db.schema(DB_SCHEMA).from('ai_cache').insert({
       cache_key: cacheKey,
       prompt,
       font_slugs: validSlugs,
@@ -141,7 +142,7 @@ export async function getAIRecommendation(prompt: string): Promise<
     })
 
     const { data: fonts } = await db
-      .schema('fonts').from('fonts')
+      .schema(DB_SCHEMA).from('fonts')
       .select('*').in('slug', validSlugs)
 
     return {

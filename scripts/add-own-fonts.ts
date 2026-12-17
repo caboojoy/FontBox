@@ -9,12 +9,14 @@
  * slug 를 바꾸면 그쪽도 같이 바꿔야 한다.
  *
  * 실행:  npx tsx scripts/add-own-fonts.ts [--dry-run]
- * 환경변수 (.env.local): NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ * 환경변수 (.env.local): NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (또는 SUPABASE_SECRET_KEY)
  */
 
 import * as dotenv from 'dotenv'
 dotenv.config({ path: '.env.local' })
 import { createClient } from '@supabase/supabase-js'
+import { DB_SCHEMA } from '../lib/db-schema'
+import { scriptServerKey, scriptSupabaseUrl, SCRIPT_KEY_NAMES } from './supabase-env'
 
 const DRY_RUN = process.argv.includes('--dry-run')
 
@@ -84,16 +86,16 @@ async function main() {
     return
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
+  const url = scriptSupabaseUrl()
+  const key = scriptServerKey()
   if (!url || !key) {
-    console.error('❌ NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 가 필요합니다.')
+    console.error(`❌ ${SCRIPT_KEY_NAMES} 가 필요합니다.`)
     process.exit(1)
   }
   const db = createClient(url, key)
 
   // 이미 있는 slug 는 갱신 — 지정하지 않은 컬럼(download_count 등)은 그대로 유지
-  const { error } = await db.schema('fonts').from('fonts').upsert(FONTS, { onConflict: 'slug' })
+  const { error } = await db.schema(DB_SCHEMA).from('fonts').upsert(FONTS, { onConflict: 'slug' })
   if (error) { console.error('❌ upsert 실패:', error.message); process.exit(1) }
   console.log(`✅ ${FONTS.length}개 추가/갱신: ${FONTS.map(f => f.slug).join(', ')}`)
 }
