@@ -6,5 +6,7 @@
 - 표·권한·RLS: [caboo-core-db](https://github.com/caboojoy/caboo-core-db) `supabase/migrations/20261217100000_font_base.sql`
 - 앱 코드의 스키마 이름: `lib/db-schema.ts` 의 `DB_SCHEMA` 한 곳
 
-옛 정의와 운영 DB 가 달랐던 점(이전 때 확인): `webfont_css`·`source` 컬럼이 있고 `cdn_url` 은 null 을 허용한다.
+옛 정의(01_fonts_schema.sql)와 운영 DB 가 달랐던 점 — 2026-12-17 카탈로그 스냅샷으로 확인:
+`webfont_css`·`source`(기본값 `'google'`) 컬럼이 표 끝에 있고, `cdn_url` 은 null 을 허용한다.
+새 DB 의 `font.fonts` 는 운영 DB 쪽 정의를 그대로 따른다.
 `favorites` 표는 새 DB 에 만들지 않았다 (즐겨찾기는 브라우저 localStorage 에만 저장).
