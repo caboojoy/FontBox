@@ -5,17 +5,19 @@
  * slug 기준 upsert라 여러 번 실행해도 중복되지 않는다.
  *
  * 실행:  npx tsx scripts/add-extra-fonts.ts [--dry-run]
- * 환경변수 (.env.local): NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ * 환경변수 (.env.local): NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (또는 SUPABASE_SECRET_KEY)
  */
 
 import * as dotenv from 'dotenv'
 dotenv.config({ path: '.env.local' })
 import { createClient } from '@supabase/supabase-js'
+import { DB_SCHEMA } from '../lib/db-schema'
+import { scriptServerKey, scriptSupabaseUrl, SCRIPT_KEY_NAMES } from './supabase-env'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
+const SUPABASE_URL = scriptSupabaseUrl()
+const SUPABASE_KEY = scriptServerKey()
 if (!SUPABASE_URL || !SUPABASE_KEY) {
-  console.error('❌ NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 가 필요합니다.')
+  console.error(`❌ ${SCRIPT_KEY_NAMES} 가 필요합니다.`)
   process.exit(1)
 }
 const DRY_RUN = process.argv.includes('--dry-run')
@@ -264,12 +266,12 @@ async function main() {
   }
 
   // 이미 있는 slug 는 갱신 — 지정하지 않은 컬럼(download_count 등)은 그대로 유지
-  const { error } = await db.schema('fonts').from('fonts').upsert(records, { onConflict: 'slug' })
+  const { error } = await db.schema(DB_SCHEMA).from('fonts').upsert(records, { onConflict: 'slug' })
   if (error) { console.error('❌ upsert 실패:', error.message); process.exit(1) }
   console.log(`✅ ${records.length}개 추가/갱신`)
 
   for (const { slug, patch } of FIXES) {
-    const { error: e } = await db.schema('fonts').from('fonts').update(patch).eq('slug', slug)
+    const { error: e } = await db.schema(DB_SCHEMA).from('fonts').update(patch).eq('slug', slug)
     console.log(e ? `❌ ${slug} 수정 실패: ${e.message}` : `🔧 ${slug} 수정`)
   }
 }

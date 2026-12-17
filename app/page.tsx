@@ -6,6 +6,7 @@ import FilterBar from '@/components/FilterBar'
 import PreviewControl from '@/components/PreviewControl'
 import { Font, FontFilters } from '@/types'
 import { supabase } from '@/lib/supabase-client'
+import { DB_SCHEMA } from '@/lib/db-schema'
 import { PINNED_FONT_SLUGS } from '@/lib/fonts'
 
 function escapeLike(s: string): string {
@@ -88,7 +89,7 @@ export default function HomePage() {
   // 전체 폰트 수량 (필터 무관) — 마운트 시 1회만
   useEffect(() => {
     supabase
-      .schema('fonts')
+      .schema(DB_SCHEMA)
       .from('fonts')
       .select('*', { count: 'exact', head: true })
       .then(({ count }) => {
@@ -100,7 +101,7 @@ export default function HomePage() {
   // pinned: 'only' = 상단 고정 폰트만, 'exclude' = 고정 폰트를 뺀 나머지 (페이지 범위가 어긋나지 않게 따로 조회)
   const buildQuery = useCallback((currentFilters: FontFilters, pinned: 'only' | 'exclude' = 'exclude') => {
     let query = supabase
-      .schema('fonts')
+      .schema(DB_SCHEMA)
       .from('fonts')
       .select('*')
 

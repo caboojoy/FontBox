@@ -4,7 +4,7 @@
 
 | 파일 | 앱 | 스키마 | 상태 |
 |------|----|--------|------|
-| fonts.ts | FontBox | fonts | ✅ 운영 중 |
+| fonts.ts | FontBox | font (`lib/db-schema.ts` 의 DB_SCHEMA) | ✅ 운영 중 |
 | accounting.ts | 회계보조 | accounting | 🔒 개발 예정 |
 | shopping.ts | 구매/배송 | shopping | 🔒 개발 예정 |
 | stock.ts | 주식분석 | stock | 🔒 개발 예정 |
